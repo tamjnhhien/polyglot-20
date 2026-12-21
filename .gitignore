@@ -1,0 +1,12 @@
+.env
+*.local
+.venv/
+node_modules/
+target/
+build/
+dist/
+bin/
+obj/
+.idea/
+.vscode/
+*.log
