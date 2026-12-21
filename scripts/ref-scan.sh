@@ -18,15 +18,15 @@ ghq() { timeout "${GH_TIMEOUT:-30}" gh "$@" || { echo "❌ gh lỗi hoặc quá 
 usage() { sed -n '2,6p' "$0"; exit 1; }
 
 cmd_search() {
+  # Dùng REST API (gh bản cũ không có lệnh `gh search`)
   local q="${1:?Thiếu từ khoá}" lang="${2:-}"
-  local args=(search repos "$q" --sort stars --limit 15 --archived=false
-              --json fullName,stargazersCount,license,pushedAt,description)
-  [[ -n "$lang" ]] && args+=(--language "$lang")
-  ghq "${args[@]}" --jq '.[] | [
-      .fullName,
-      (.stargazersCount|tostring) + "★",
-      (.license.key // "NO-LICENSE"),
-      (.pushedAt[0:10]),
+  q+=" archived:false"
+  [[ -n "$lang" ]] && q+=" language:$lang"
+  ghq api -X GET search/repositories -f q="$q" -f sort=stars -f per_page=15 --jq '.items[] | [
+      .full_name,
+      (.stargazers_count|tostring) + "★",
+      (.license.spdx_id // "NONE"),
+      (.pushed_at[0:10]),
       ((.description // "")[0:60])
     ] | @tsv' | column -t -s $'\t'
 }
@@ -34,14 +34,15 @@ cmd_search() {
 cmd_check() {
   local repo="${1:?Thiếu owner/repo}"
   local info
-  info=$(ghq repo view "$repo" --json nameWithOwner,licenseInfo,pushedAt,isArchived,stargazerCount,url)
+  # Dùng REST API: trả về license.spdx_id chuẩn (gh repo view --json licenseInfo KHÔNG có spdxId)
+  info=$(ghq api "repos/$repo" --jq '{url: .html_url, stars: .stargazers_count, pushed: .pushed_at, archived, spdx: (.license.spdx_id // "NONE")}')
   local spdx pushed archived
-  spdx=$(jq -r '.licenseInfo.spdxId // "NONE"' <<<"$info")
-  pushed=$(jq -r '.pushedAt[0:10]' <<<"$info")
-  archived=$(jq -r '.isArchived' <<<"$info")
+  spdx=$(jq -r '.spdx' <<<"$info")
+  pushed=$(jq -r '.pushed[0:10]' <<<"$info")
+  archived=$(jq -r '.archived' <<<"$info")
 
   echo "Repo     : $(jq -r .url <<<"$info")"
-  echo "Sao      : $(jq -r .stargazerCount <<<"$info")"
+  echo "Sao      : $(jq -r .stars <<<"$info")"
   echo "Push cuối: $pushed"
   echo "Archived : $archived"
   echo "License  : $spdx"
