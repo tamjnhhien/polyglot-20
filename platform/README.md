@@ -19,7 +19,7 @@ flowchart LR
       Argo[ArgoCD<br/>ns argocd]
       Argo -->|app-of-apps| NSmon[ns monitoring<br/>Prometheus + Grafana]
       Argo --> NSlog[ns logging<br/>Loki + Alloy]
-      Argo --> NSapp[ns dự án 01..17]
+      Argo --> NSapp[ns dự án 01..20]
       NSlog -. log .-> NSmon
     end
   end
@@ -71,14 +71,14 @@ Các target lẻ: `platform-up`, `platform-down`, `platform-status`, `argocd-ins
 | **Tổng requests** | **≈ 1.5GiB** | |
 
 Đây là số requests theo file values; mức dùng thực tế đo bằng `docker stats --no-stream | grep polyglot`.
-Node giới hạn: server 2g, agent 4g. Chưa tính các dự án 01–17.
+Node giới hạn: server 2g, agent 4g. Chưa tính các dự án 01–20.
 
 ## Troubleshooting
 
 **Không kéo được image / chart (proxy)**
 - Node k3d nằm trên bridge, không tới được proxy Windows trực tiếp. `cluster-up.sh` chạy relay `polyglot-proxy-relay`
   (socat, host network, cổng 3128) và node dùng `http://host.k3d.internal:3128`. Kiểm tra: `docker ps | grep proxy-relay`.
-- Kiểm tra từ node: `docker exec k3d-polyglot-server-0 getent hosts host.k3d.internal`.
+- Kiểm tra từ node: `docker exec k3d-polyglot-server-0 grep host.k3d.internal /etc/hosts`.
 - ArgoCD repo-server dùng `platform/argocd/values-proxy.yaml` (tự thêm khi shell có `HTTPS_PROXY`).
   Thử: `kubectl -n argocd exec deploy/argocd-repo-server -- git ls-remote https://github.com/tamjnhhien/polyglot-20.git HEAD`.
 - `kubectl` bị lỗi qua proxy: thêm `0.0.0.0,.localhost` vào `NO_PROXY` (Makefile đã làm). Go không hiểu dạng `172.*`.
