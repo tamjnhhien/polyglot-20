@@ -59,12 +59,12 @@ if [[ -n "$PROXY_URL" ]]; then
   ENV_ARGS+=(--env "NO_PROXY=$NO_PROXY_NODE@all:*")
 fi
 
-if k3d cluster list -o json | grep -q "\"name\": *\"$CLUSTER\""; then
+if grep -q "\"name\": *\"$CLUSTER\"" <<<"$(k3d cluster list -o json)"; then
   echo "Cluster '$CLUSTER' đã tồn tại — đảm bảo đang chạy."
   k3d cluster start "$CLUSTER" >/dev/null
 else
   for p in 8080 8443 5001; do
-    if ss -ltn "( sport = :$p )" | grep -q LISTEN; then
+    if grep -q LISTEN <<<"$(ss -ltn "( sport = :$p )")"; then
       echo "❌ Cổng $p đang bị chiếm. Giải phóng cổng rồi chạy lại." >&2
       exit 1
     fi
