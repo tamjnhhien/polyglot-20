@@ -1,10 +1,12 @@
 comma := ,
-.PHONY: platform-up platform-down platform-status argocd-install argocd-password argocd-ui grafana-secret grafana-password grafana-ui
+.PHONY: bootstrap platform-up platform-down platform-status argocd-install argocd-password argocd-ui grafana-secret grafana-password grafana-ui
 
 # kubeconfig của k3d trỏ tới 0.0.0.0 — không được đi qua proxy công ty
 _NP := $(if $(NO_PROXY),$(NO_PROXY),$(no_proxy))
 export NO_PROXY := $(if $(_NP),$(_NP),)$(if $(_NP),$(comma),)0.0.0.0,.localhost
 export no_proxy := $(NO_PROXY)
+
+bootstrap: platform-up argocd-install grafana-secret ## Dựng toàn bộ nền tảng từ máy trắng (idempotent)
 
 platform-up: ## Tạo/khởi động cluster k3d (lite)
 	./platform/scripts/cluster-up.sh
