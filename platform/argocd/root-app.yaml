@@ -1,0 +1,24 @@
+# App-of-apps: Application gốc. Mỗi file YAML trong platform/apps/ là 1 Application con.
+# CHƯA apply (nhánh chưa merge vào main). Khi sẵn sàng: kubectl apply -f platform/argocd/root-app.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/tamjnhhien/polyglot-20.git
+    targetRevision: main
+    path: platform/apps
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

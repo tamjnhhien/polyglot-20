@@ -1,0 +1,100 @@
+# Application: kube-prometheus-stack (lite) — Prometheus + Grafana + operator + node-exporter.
+# Chart ghim 96.9.1 (app operator v0.96.0). Values inline để Application tự chứa, không phụ thuộc repo khác.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 96.9.1
+    helm:
+      releaseName: monitoring
+      valuesObject:
+        fullnameOverride: monitoring
+        # k3s không mở các endpoint này ra ngoài ⇒ tắt cùng rule tương ứng
+        kubeEtcd: { enabled: false }
+        kubeScheduler: { enabled: false }
+        kubeControllerManager: { enabled: false }
+        kubeProxy: { enabled: false }
+        defaultRules:
+          rules:
+            etcd: false
+            kubeScheduler: false
+            kubeControllerManager: false
+            kubeProxy: false
+            alertmanager: false
+        alertmanager:
+          enabled: false # sẽ bật ở bước sau
+        prometheus:
+          prometheusSpec:
+            retention: 2d
+            # đọc ServiceMonitor/PodMonitor/Rule/Probe ở mọi namespace, không chỉ của release này
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            probeSelectorNilUsesHelmValues: false
+            # không khai báo storageSpec ⇒ emptyDir (mất dữ liệu khi pod restart, chấp nhận ở bản lite)
+            resources:
+              requests: { cpu: 100m, memory: 300Mi }
+              limits: { cpu: 1000m, memory: 800Mi }
+        prometheusOperator:
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          admissionWebhooks:
+            patch:
+              resources:
+                requests: { cpu: 10m, memory: 16Mi }
+                limits: { cpu: 100m, memory: 64Mi }
+        kube-state-metrics:
+          resources:
+            requests: { cpu: 10m, memory: 48Mi }
+            limits: { cpu: 100m, memory: 96Mi }
+        prometheus-node-exporter:
+          # chạy trên cả server-0 (đã taint CriticalAddonsOnly) lẫn agent-0
+          tolerations:
+            - operator: Exists
+          resources:
+            requests: { cpu: 10m, memory: 24Mi }
+            limits: { cpu: 100m, memory: 48Mi }
+        grafana:
+          # Secret grafana-admin tạo ngoài Git bằng platform/scripts/grafana-secret.sh
+          admin:
+            existingSecret: grafana-admin
+            userKey: admin-user
+            passwordKey: admin-password
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          sidecar:
+            resources:
+              requests: { cpu: 10m, memory: 32Mi }
+              limits: { cpu: 100m, memory: 64Mi }
+          ingress:
+            enabled: true
+            ingressClassName: traefik
+            hosts:
+              - grafana.localhost
+            path: /
+          additionalDataSources:
+            - name: Loki
+              type: loki
+              uid: loki
+              access: proxy
+              url: http://loki.logging.svc.cluster.local:3100
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

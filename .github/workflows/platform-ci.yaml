@@ -1,0 +1,96 @@
+name: platform-ci
+
+on:
+  pull_request:
+    paths:
+      - "platform/**"
+      - "Makefile"
+      - "scripts/**"
+      - ".yamllint.yaml"
+      - ".github/workflows/platform-ci.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "platform/**"
+      - "Makefile"
+      - "scripts/**"
+      - ".yamllint.yaml"
+      - ".github/workflows/platform-ci.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHELLCHECK_PY_VERSION: "0.11.0.1"
+  YAMLLINT_VERSION: "1.38.0"
+  KUBECONFORM_VERSION: "0.8.0"
+  K3D_VERSION: "5.9.0"
+  HELM_VERSION: "v4.3.3"
+  CRD_SCHEMAS: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "shellcheck-py==${SHELLCHECK_PY_VERSION}"
+      - name: shellcheck mọi *.sh
+        run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck
+
+  yamllint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "yamllint==${YAMLLINT_VERSION}"
+      - run: yamllint --strict -c .yamllint.yaml platform .github .yamllint.yaml
+
+  k3d-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Cài k3d (kiểm checksum)
+        run: |
+          base="https://github.com/k3d-io/k3d/releases/download/v${K3D_VERSION}"
+          curl -fsSL -o k3d "$base/k3d-linux-amd64"
+          curl -fsSL -o checksums.txt "$base/checksums.txt"
+          grep ' _dist/k3d-linux-amd64$' checksums.txt | awk '{print $1"  k3d"}' | sha256sum -c -
+          chmod +x k3d
+      - name: Validate schema cấu hình k3d
+        run: ./k3d config migrate platform/k3d/cluster.yaml /tmp/cluster-migrated.yaml
+
+  # Chart/version/values lấy trực tiếp từ platform/apps/*.yaml (render-apps.sh), nên CI kiểm đúng cái ArgoCD sẽ cài.
+  helm-render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Render tất định (2 lần, diff phải rỗng)
+        run: ./platform/scripts/render-apps.sh "$RUNNER_TEMP/rendered"
+      - name: Cài kubeconform (kiểm checksum)
+        run: |
+          base="https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}"
+          curl -fsSL -O "$base/kubeconform-linux-amd64.tar.gz"
+          curl -fsSL -o CHECKSUMS "$base/CHECKSUMS"
+          grep ' kubeconform-linux-amd64.tar.gz$' CHECKSUMS | sha256sum -c -
+          tar xzf kubeconform-linux-amd64.tar.gz kubeconform
+      - name: kubeconform — manifest Helm đã render
+        run: |
+          ./kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" \
+            -ignore-missing-schemas "$RUNNER_TEMP"/rendered/*.yaml
+      - name: kubeconform — Application và root-app (platform/argocd, platform/apps)
+        run: |
+          # chỉ manifest Kubernetes: bỏ values-*.yaml và README
+          ./kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" \
+            -ignore-missing-schemas platform/argocd/root-app.yaml platform/apps/*.yaml

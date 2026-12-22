@@ -1,0 +1,42 @@
+# k3d config (lite) — dùng qua platform/scripts/cluster-up.sh
+# Biến môi trường proxy cho node được truyền bằng cờ --env trong cluster-up.sh
+# (không hard-code proxy công ty vào file; không có proxy thì không set).
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: polyglot
+servers: 1
+agents: 1
+image: rancher/k3s:v1.35.5-k3s1
+ports:
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+  - port: 8443:443
+    nodeFilters:
+      - loadbalancer
+registries:
+  create:
+    name: registry.localhost
+    host: "0.0.0.0"
+    hostPort: "5001"
+options:
+  runtime:
+    serversMemory: "2g"
+    agentsMemory: "4g"
+  k3s:
+    extraArgs:
+      - arg: --disable=metrics-server
+        nodeFilters:
+          - server:*
+      # Server chỉ chạy control plane; workload đi lên agent. coredns/traefik/local-path
+      # của k3s đã tolerate taint CriticalAddonsOnly.
+      - arg: --node-taint=CriticalAddonsOnly=true:NoExecute
+        nodeFilters:
+          - server:*
+      # WSL2 kernel 5.15 dùng cgroup v1; kubelet 1.35 mặc định từ chối chạy.
+      # Dài hạn nên chuyển WSL sang cgroup v2 rồi bỏ cờ này.
+      - arg: --kubelet-arg=fail-cgroupv1=false
+        nodeFilters:
+          - server:*
+          - agent:*
