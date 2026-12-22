@@ -23,10 +23,15 @@ registries:
 options:
   runtime:
     serversMemory: "2g"
-    agentsMemory: "2g"
+    agentsMemory: "4g"
   k3s:
     extraArgs:
       - arg: --disable=metrics-server
+        nodeFilters:
+          - server:*
+      # Server chỉ chạy control plane; workload đi lên agent. coredns/traefik/local-path
+      # của k3s đã tolerate taint CriticalAddonsOnly.
+      - arg: --node-taint=CriticalAddonsOnly=true:NoExecute
         nodeFilters:
           - server:*
       # WSL2 kernel 5.15 dùng cgroup v1; kubelet 1.35 mặc định từ chối chạy.

@@ -14,11 +14,17 @@ export no_proxy="$NO_PROXY"
 helm repo add argo https://argoproj.github.io/argo-helm --force-update >/dev/null
 helm repo update argo >/dev/null
 
+# Cùng điều kiện với relay trong cluster-up.sh: chỉ khi shell có proxy
+VALUES_ARGS=(-f "$DIR/argocd/values-lite.yaml")
+if [[ -n "${HTTPS_PROXY:-${https_proxy:-}}" ]]; then
+  VALUES_ARGS+=(-f "$DIR/argocd/values-proxy.yaml")
+fi
+
 helm upgrade --install argocd argo/argo-cd \
   --kube-context "$CTX" \
   --namespace argocd --create-namespace \
   --version "$CHART_VERSION" \
-  -f "$DIR/argocd/values-lite.yaml" \
+  "${VALUES_ARGS[@]}" \
   --wait --timeout 10m
 
 for d in $(kubectl --context "$CTX" -n argocd get deploy -o name) ; do

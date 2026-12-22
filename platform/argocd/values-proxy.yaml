@@ -1,0 +1,14 @@
+# Overlay proxy cho ArgoCD (chỉ dùng khi shell có HTTPS_PROXY) — chart argo-cd 10.20.12
+# Proxy là relay socat trên host (xem platform/scripts/cluster-up.sh).
+# controller.env và repoServer.env là key đúng của chart này.
+controller:
+  env:
+    - { name: HTTP_PROXY, value: "http://host.k3d.internal:3128" }
+    - { name: HTTPS_PROXY, value: "http://host.k3d.internal:3128" }
+    - { name: NO_PROXY, value: "argocd-repo-server,argocd-redis,argocd-server,argocd-applicationset-controller,kubernetes.default.svc,.svc,.cluster.local,10.42.0.0/16,10.43.0.0/16,localhost,127.0.0.1" }
+
+repoServer:
+  env:
+    - { name: HTTP_PROXY, value: "http://host.k3d.internal:3128" }
+    - { name: HTTPS_PROXY, value: "http://host.k3d.internal:3128" }
+    - { name: NO_PROXY, value: "argocd-repo-server,argocd-redis,argocd-server,argocd-applicationset-controller,kubernetes.default.svc,.svc,.cluster.local,10.42.0.0/16,10.43.0.0/16,localhost,127.0.0.1" }
