@@ -34,6 +34,11 @@ spec:
         prometheus:
           prometheusSpec:
             retention: 2d
+            # đọc ServiceMonitor/PodMonitor/Rule/Probe ở mọi namespace, không chỉ của release này
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            probeSelectorNilUsesHelmValues: false
             # không khai báo storageSpec ⇒ emptyDir (mất dữ liệu khi pod restart, chấp nhận ở bản lite)
             resources:
               requests: { cpu: 100m, memory: 300Mi }
@@ -59,8 +64,11 @@ spec:
             requests: { cpu: 10m, memory: 24Mi }
             limits: { cpu: 100m, memory: 48Mi }
         grafana:
-          # null xoá mật khẩu mặc định của chart ⇒ grafana tự sinh secret ngẫu nhiên (không có trong Git)
-          adminPassword: null
+          # Secret grafana-admin tạo ngoài Git bằng platform/scripts/grafana-secret.sh
+          admin:
+            existingSecret: grafana-admin
+            userKey: admin-user
+            passwordKey: admin-password
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 500m, memory: 256Mi }
@@ -83,13 +91,6 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
-  # Secret admin của Grafana được sinh ngẫu nhiên mỗi lần render ⇒ bỏ qua diff để không bị sync lặp
-  ignoreDifferences:
-    - group: ""
-      kind: Secret
-      name: monitoring-grafana
-      jsonPointers:
-        - /data/admin-password
   syncPolicy:
     automated:
       prune: true
