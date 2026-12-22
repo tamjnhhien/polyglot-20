@@ -1,0 +1,52 @@
+# ArgoCD lite — chart argo/argo-cd 10.20.12 (app v3.6.6), ghim trong argocd-install.sh
+global:
+  domain: argocd.localhost
+
+configs:
+  params:
+    server.insecure: true # TLS dừng ở ingress, UI truy cập bằng http
+  cm:
+    # GitHub không gửi webhook vào máy local ⇒ polling 180s
+    timeout.reconciliation: 180s
+    timeout.reconciliation.jitter: 0s
+
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+# Chart 10.20.12 không có cờ tắt ApplicationSet ⇒ giữ 1 replica, giới hạn nhỏ
+applicationSet:
+  replicas: 1
+  resources:
+    requests: { cpu: 20m, memory: 48Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+redis:
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+
+controller:
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+server:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 300m, memory: 192Mi }
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hostname: argocd.localhost
+    tls: false
+
+repoServer:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 300m, memory: 256Mi }

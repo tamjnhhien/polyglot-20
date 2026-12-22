@@ -1,5 +1,5 @@
 comma := ,
-.PHONY: platform-up platform-down platform-status
+.PHONY: platform-up platform-down platform-status argocd-install argocd-password argocd-ui
 
 # kubeconfig của k3d trỏ tới 0.0.0.0 — không được đi qua proxy công ty
 _NP := $(if $(NO_PROXY),$(NO_PROXY),$(no_proxy))
@@ -14,3 +14,13 @@ platform-down: ## Xoá cluster k3d và registry
 
 platform-status: ## Xem node và pod
 	kubectl --context k3d-polyglot get nodes,pods -A
+
+argocd-install: ## Cài ArgoCD (chart ghim version) vào namespace argocd
+	./platform/scripts/argocd-install.sh
+
+argocd-password: ## In mật khẩu admin ArgoCD (không lưu ra file)
+	@kubectl --context k3d-polyglot -n argocd get secret argocd-initial-admin-secret \
+		-o jsonpath='{.data.password}' | base64 -d; echo
+
+argocd-ui: ## In URL UI ArgoCD
+	@echo "http://argocd.localhost:8080  (user: admin, mật khẩu: make argocd-password)"
