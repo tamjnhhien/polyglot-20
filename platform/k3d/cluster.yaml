@@ -1,6 +1,6 @@
 # k3d config (lite) — dùng qua platform/scripts/cluster-up.sh
-# Biến ${HTTP_PROXY}, ${HTTPS_PROXY}, ${NO_PROXY_FULL} được k3d thay từ môi trường shell
-# (không hard-code proxy công ty vào file).
+# Biến môi trường proxy cho node được truyền bằng cờ --env trong cluster-up.sh
+# (không hard-code proxy công ty vào file; không có proxy thì không set).
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:
@@ -29,13 +29,9 @@ options:
       - arg: --disable=metrics-server
         nodeFilters:
           - server:*
-env:
-  - envVar: HTTP_PROXY=${HTTP_PROXY}
-    nodeFilters:
-      - all
-  - envVar: HTTPS_PROXY=${HTTPS_PROXY}
-    nodeFilters:
-      - all
-  - envVar: NO_PROXY=${NO_PROXY_FULL}
-    nodeFilters:
-      - all
+      # WSL2 kernel 5.15 dùng cgroup v1; kubelet 1.35 mặc định từ chối chạy.
+      # Dài hạn nên chuyển WSL sang cgroup v2 rồi bỏ cờ này.
+      - arg: --kubelet-arg=fail-cgroupv1=false
+        nodeFilters:
+          - server:*
+          - agent:*

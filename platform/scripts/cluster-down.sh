@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Xoá cluster k3d "polyglot" cùng registry (idempotent).
+# Xoá cluster k3d "polyglot", registry và relay proxy (idempotent).
 set -euo pipefail
 
 CLUSTER=polyglot
@@ -13,3 +13,5 @@ fi
 if docker inspect k3d-registry.localhost >/dev/null 2>&1; then
   k3d registry delete k3d-registry.localhost
 fi
+
+docker rm -f polyglot-proxy-relay >/dev/null 2>&1 || true
