@@ -1,0 +1,41 @@
+# k3d config (lite) — dùng qua platform/scripts/cluster-up.sh
+# Biến ${HTTP_PROXY}, ${HTTPS_PROXY}, ${NO_PROXY_FULL} được k3d thay từ môi trường shell
+# (không hard-code proxy công ty vào file).
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: polyglot
+servers: 1
+agents: 1
+image: rancher/k3s:v1.35.5-k3s1
+ports:
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+  - port: 8443:443
+    nodeFilters:
+      - loadbalancer
+registries:
+  create:
+    name: registry.localhost
+    host: "0.0.0.0"
+    hostPort: "5001"
+options:
+  runtime:
+    serversMemory: "2g"
+    agentsMemory: "2g"
+  k3s:
+    extraArgs:
+      - arg: --disable=metrics-server
+        nodeFilters:
+          - server:*
+env:
+  - envVar: HTTP_PROXY=${HTTP_PROXY}
+    nodeFilters:
+      - all
+  - envVar: HTTPS_PROXY=${HTTPS_PROXY}
+    nodeFilters:
+      - all
+  - envVar: NO_PROXY=${NO_PROXY_FULL}
+    nodeFilters:
+      - all
