@@ -10,7 +10,7 @@ Cột "Kiểm tra" = ngày chạy `scripts/ref-scan.sh check` (license lấy t�
 |------|---------|-----------|----------|--------------|----------|-------------------------|
 | [open-telemetry/opentelemetry-demo](https://github.com/open-telemetry/opentelemetry-demo) | Apache-2.0 | 2026-12-17 | 2026-12-21 | R, C | Microservice đa ngôn ngữ, Helm, observability | _(chưa dùng)_ |
 | [GoogleCloudPlatform/microservices-demo](https://github.com/GoogleCloudPlatform/microservices-demo) | Apache-2.0 | 2026-12-19 | 2026-12-21 | R, C | Dockerfile, manifest K8s gọn | _(chưa dùng)_ |
-| [argoproj/argocd-example-apps](https://github.com/argoproj/argocd-example-apps) | **NONE** | 2026-05-19 | 2026-12-21 | **R (chỉ đọc)** | Cấu trúc GitOps cho `00-platform` | _(chưa dùng)_ — không có LICENSE ⇒ học cấu trúc, tự viết manifest |
+| [argoproj/argocd-example-apps](https://github.com/argoproj/argocd-example-apps) | **NONE** | 2026-05-19 | 2026-12-21 | **R (chỉ đọc)** | Cấu trúc GitOps cho `00-platform` | Đọc cấu trúc app-of-apps; không copy — không có LICENSE ⇒ học cấu trúc, tự viết manifest |
 
 ## Theo dự án
 
