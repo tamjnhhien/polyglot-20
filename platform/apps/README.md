@@ -10,4 +10,7 @@ Quy ước:
 - Không đặt secret ở đây.
 - Xoá file = xoá app (prune), nên review kỹ trước khi merge.
 
-Hiện thư mục chưa có app con.
+Hiện có:
+- `monitoring.yaml` — kube-prometheus-stack (Prometheus, Grafana, node-exporter), ns `monitoring`.
+- `logging.yaml` — Loki single binary, ns `logging`.
+- `logging-alloy.yaml` — Grafana Alloy (collector log) đẩy vào Loki. Tách file riêng vì mỗi Application chỉ cài 1 chart.
