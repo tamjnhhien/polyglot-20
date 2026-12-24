@@ -14,7 +14,7 @@ RELAY=polyglot-proxy-relay
 RELAY_IMAGE="alpine/socat:1.8.0.3"
 RELAY_PORT=3128
 NODE_PROXY="http://host.k3d.internal:$RELAY_PORT"
-BASE_NO_PROXY="localhost,127.0.0.1,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local,registry.localhost,host.k3d.internal"
+BASE_NO_PROXY="localhost,127.0.0.1,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local,registry.localhost,host.k3d.internal,172.16.0.0/12"
 
 for c in k3d kubectl docker; do
   command -v "$c" >/dev/null || { echo "Thiếu lệnh: $c" >&2; exit 1; }
@@ -61,7 +61,7 @@ fi
 
 if grep -q "\"name\": *\"$CLUSTER\"" <<<"$(k3d cluster list -o json)"; then
   echo "Cluster '$CLUSTER' đã tồn tại — đảm bảo đang chạy."
-  k3d cluster start "$CLUSTER" >/dev/null
+  k3d cluster start "$CLUSTER" --timeout 180s >/dev/null
 else
   for p in 8080 8443 5001; do
     if grep -q LISTEN <<<"$(ss -ltn "( sport = :$p )")"; then
@@ -78,3 +78,13 @@ export NO_PROXY="${NP:+$NP,}0.0.0.0,.localhost"
 export no_proxy="$NO_PROXY"
 kubectl config use-context "k3d-$CLUSTER" >/dev/null
 kubectl wait --for=condition=Ready nodes --all --timeout=120s
+
+# Sau khi Docker/WSL khởi động lại, node có thể mất host.k3d.internal ⇒ containerd không tới được relay proxy
+if [ -n "$PROXY_URL" ]; then
+  for n in server-0 agent-0; do
+    if ! docker exec "k3d-$CLUSTER-$n" grep -q host.k3d.internal /etc/hosts; then
+      echo "❌ k3d-$CLUSTER-$n thiếu host.k3d.internal. Chạy: k3d cluster stop $CLUSTER && k3d cluster start $CLUSTER --timeout 180s" >&2
+      exit 1
+    fi
+  done
+fi
