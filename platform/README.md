@@ -76,9 +76,14 @@ Node giới hạn: server 2g, agent 4g. Chưa tính các dự án 01–20.
 ## Troubleshooting
 
 **Không kéo được image / chart (proxy)**
-- Node k3d nằm trên bridge, không tới được proxy Windows trực tiếp. `cluster-up.sh` chạy relay `polyglot-proxy-relay`
-  (socat, host network, cổng 3128) và node dùng `http://host.k3d.internal:3128`. Kiểm tra: `docker ps | grep proxy-relay`.
-- Kiểm tra từ node: `docker exec k3d-polyglot-server-0 grep host.k3d.internal /etc/hosts`.
+- Node k3d nằm trên bridge, không tới được proxy Windows trực tiếp. `cluster-up.sh` tạo network `k3d-polyglot` với subnet cố định
+  `K3D_SUBNET` (mặc định `172.30.0.0/24`, gateway `172.30.0.1`; báo lỗi nếu trùng network Docker khác) và chạy relay
+  `polyglot-proxy-relay` (socat, host network, cổng 3128). Node dùng `http://172.30.0.1:3128` — dùng IP nên không phụ thuộc DNS
+  `host.k3d.internal` (k3d chỉ chèn lúc tạo node, mất sau khi Docker/WSL khởi động lại). Kiểm tra: `docker ps | grep proxy-relay`
+  và `docker network inspect k3d-polyglot`. Đổi `K3D_SUBNET` thì phải đổi cả `platform/argocd/values-proxy.yaml`.
+- Sau khi nâng cấp từ bản cũ (network tự sinh): `make platform-down && make bootstrap` để tạo lại với subnet cố định.
+- `kubectl logs/exec` lỗi 502 hoặc không đọc được log: đọc trực tiếp trong node, vd.
+  `docker exec k3d-polyglot-agent-0 sh -c 'crictl logs --tail 30 $(crictl ps -a --name "^loki$" -q | head -1)'`.
 - ArgoCD repo-server dùng `platform/argocd/values-proxy.yaml` (tự thêm khi shell có `HTTPS_PROXY`).
   Thử: `kubectl -n argocd exec deploy/argocd-repo-server -- git ls-remote https://github.com/tamjnhhien/polyglot-20.git HEAD`.
 - `kubectl` bị lỗi qua proxy: thêm `0.0.0.0,.localhost` vào `NO_PROXY` (Makefile đã làm). Go không hiểu dạng `172.*`.

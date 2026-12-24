@@ -8,6 +8,8 @@ metadata:
 servers: 1
 agents: 1
 image: rancher/k3s:v1.35.5-k3s1
+# network + subnet cố định do cluster-up.sh tạo trước (K3D_SUBNET, mặc định 172.30.0.0/24)
+network: k3d-polyglot
 ports:
   - port: 8080:80
     nodeFilters:
