@@ -43,13 +43,20 @@ spec:
           replicas: 1
           persistence:
             enabled: false # emptyDir; bản lite chấp nhận mất log khi pod restart
+          # rootfs read-only: cần volume ghi được ở /var/loki (ruler-storage, tsdb, compactor)
+          extraVolumes:
+            - name: data
+              emptyDir: {}
+          extraVolumeMounts:
+            - name: data
+              mountPath: /var/loki
           resources:
             requests: { cpu: 50m, memory: 256Mi }
             limits: { cpu: 500m, memory: 512Mi }
         sidecar:
           resources:
             requests: { cpu: 10m, memory: 32Mi }
-            limits: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: 100m, memory: 128Mi }
         # tắt mọi thành phần của chế độ scalable / phụ trợ
         read: { replicas: 0 }
         write: { replicas: 0 }

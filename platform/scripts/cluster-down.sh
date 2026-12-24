@@ -15,3 +15,4 @@ if docker inspect k3d-registry.localhost >/dev/null 2>&1; then
 fi
 
 docker rm -f polyglot-proxy-relay >/dev/null 2>&1 || true
+docker network rm k3d-polyglot >/dev/null 2>&1 || true
