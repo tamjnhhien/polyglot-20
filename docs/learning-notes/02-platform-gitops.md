@@ -62,3 +62,18 @@ Nguyên tắc:
 - Không để secret trong Git; lấy mật khẩu admin bằng `kubectl`.
 - Cấu hình lite: đặt `resources.limits`, retention ngắn, bật monitoring/Loki khi cần (RAM trống ~4GB).
 - ArgoCD local không nhận webhook ⇒ polling hoặc sync tay (ADR-0001).
+
+## Sự cố đã gặp & bài học
+
+- **cgroup v1**: k3s v1.35 không chạy trên WSL2 (kernel 5.15) → kubelet từ chối cgroup v1 → thêm
+  `--kubelet-arg=fail-cgroupv1=false`; dài hạn chuyển cgroup v2.
+- **Proxy và bridge**: node kéo image treo → container trên bridge k3d không tới được proxy Windows (chỉ `--network host` tới được)
+  → relay socat trên host, node dùng proxy qua IP gateway của network k3d.
+- **`/etc/hosts` mất khi restart**: `host.k3d.internal` do k3d chèn lúc tạo node, mất sau khi Docker/WSL restart → containerd không tìm được proxy
+  → cố định subnet `172.30.0.0/24` và dùng IP gateway, không dựa vào DNS.
+- **OOM limit**: Grafana/sidecar/repo-server bị OOMKilled hàng trăm lần → limit đặt quá thấp (64–256Mi) trong khi node còn trống
+  → tăng limit theo số đo thực tế; đo bằng Prometheus khi không có metrics-server.
+- **Loki rootfs read-only**: `mkdir /var/loki: read-only file system` → tắt persistence nhưng không có volume ghi được
+  → thêm `extraVolumes` emptyDir mount `/var/loki`. Khi `kubectl logs` hỏng, đọc log bằng `crictl` trong node.
+- **Checksum/secret không tất định**: ArgoCD luôn OutOfSync → chart tự sinh mật khẩu Grafana ngẫu nhiên mỗi lần render
+  → dùng `existingSecret` tạo ngoài Git; CI render 2 lần và diff để bắt lỗi này.

@@ -79,7 +79,7 @@ projects/NN-lang-name/
 
 | # | Dự án | Wave | Trạng thái |
 |---|-------|------|------------|
-| 00 | platform | 0 | 🟨 (đang review) |
+| 00 | platform | 0 | ✅ |
 | 13 | go-shiptrack | 1 | ⬜ |
 | 01 | python-fraudguard | 1 | ⬜ |
 | 06 | js-teamboard | 2 | ⬜ |

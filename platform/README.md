@@ -55,23 +55,37 @@ Các target lẻ: `platform-up`, `platform-down`, `platform-status`, `argocd-ins
 > ⚠️ **root-app có finalizer + prune**: xoá `platform-root` sẽ xoá mọi Application con
 > **và toàn bộ tài nguyên của chúng** (Prometheus, Grafana, Loki…). Xoá 1 file trong `platform/apps/` cũng gỡ app đó.
 
-## RAM ước tính (requests → limits)
+## RAM (requests → limits → thực tế)
 
-| Thành phần | Requests | Limits |
-|---|---|---|
-| ArgoCD: controller | 256Mi | 512Mi |
-| ArgoCD: repo-server | 128Mi | 256Mi |
-| ArgoCD: server | 64Mi | 192Mi |
-| ArgoCD: applicationSet | 48Mi | 128Mi |
-| ArgoCD: redis | 32Mi | 64Mi |
-| Prometheus | 300Mi | 800Mi |
-| kube-prometheus-stack khác (Grafana, operator, kube-state-metrics, node-exporter, sidecar) | ~310Mi | ~650Mi |
-| Loki (single binary) + sidecar | 288Mi | 576Mi |
-| Alloy (DaemonSet, mỗi node) | 80Mi | 160Mi |
-| **Tổng requests** | **≈ 1.5GiB** | |
+Thực tế đo ngày 2026-12-24 sau khi cả 4 Application Healthy (working set từ Prometheus, `container_memory_working_set_bytes`).
 
-Đây là số requests theo file values; mức dùng thực tế đo bằng `docker stats --no-stream | grep polyglot`.
-Node giới hạn: server 2g, agent 4g. Chưa tính các dự án 01–20.
+| Thành phần | Requests | Limits | Thực tế (đo 2026-12-24) |
+|---|---|---|---|
+| ArgoCD: controller | 256Mi | 512Mi | 330Mi |
+| ArgoCD: repo-server | 128Mi | 512Mi | 80Mi |
+| ArgoCD: server | 64Mi | 192Mi | 33Mi |
+| ArgoCD: applicationSet | 48Mi | 128Mi | 36Mi |
+| ArgoCD: redis | 32Mi | 64Mi | 13Mi |
+| Prometheus | 300Mi | 800Mi | 401Mi |
+| kube-prometheus-stack khác (Grafana + 2 sidecar, operator, kube-state-metrics, node-exporter ×2) | ~310Mi | ~960Mi | 624Mi (Grafana 520Mi) |
+| Loki (single binary) + sidecar | 288Mi | 640Mi | 169Mi |
+| Alloy (DaemonSet, 2 node) | 80Mi | 160Mi | 187Mi (100 + 87) |
+| **Tổng requests** | **≈ 1.5GiB** | | **≈ 1.8GiB** (cộng các pod trên) |
+
+Theo node (`docker stats --no-stream | grep polyglot`): server-0 ≈ 1.18GiB / 2g, agent-0 ≈ 2.10GiB / 4g.
+Prometheus, Grafana và Alloy dùng nhiều hơn requests — số requests là mức tối thiểu, không phải mức dùng.
+Chưa tính các dự án 01–20.
+
+## Sau khi khởi động lại máy/WSL
+
+IP proxy Windows đổi sau mỗi lần reboot, nên relay phải trỏ lại IP mới:
+
+```bash
+make platform-up      # cập nhật relay theo IP proxy hiện tại, khởi động lại cluster nếu đã dừng
+```
+
+Network k3d có subnet cố định và node dùng proxy qua IP gateway nên không còn phụ thuộc `/etc/hosts` của node.
+Đã kiểm: `docker restart` 2 node + relay → node Ready, pull image mới (`busybox:1.37.0`) thành công, 4 Application vẫn Synced/Healthy.
 
 ## Troubleshooting
 
